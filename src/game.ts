@@ -16,6 +16,15 @@ export function parseHistory(raw: string): Attempt[] {
   return history;
 }
 
+export function readHistory(storage: Pick<Storage, 'getItem'>, key: string): Attempt[] {
+  const raw = storage.getItem(key);
+  return raw === null ? [] : parseHistory(raw);
+}
+
+export function prependAttempt(history: Attempt[], attempt: Attempt): Attempt[] {
+  return history.some(item => item.id === attempt.id) ? history : [attempt, ...history].slice(0, 100);
+}
+
 export const selectQuestions = (questions: Question[], book: string, level: '' | Level) =>
   questions.filter(question => (!book || question.book === book) && (!level || question.level === level));
 

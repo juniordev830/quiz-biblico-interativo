@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { parseHistory, reviewAnswer, score, selectQuestions, shuffle, summarize, timeLeft } from './game.ts';
-import type { Attempt } from './game.ts';
+import { reviewAnswer, score, selectQuestions, shuffle, summarize, timeLeft } from './game.ts';
 import { levels, questions } from './questions.ts';
 import type { Level, Question } from './questions.ts';
-import { useLocalState } from './storage.ts';
+import { useHistory } from './storage.ts';
 
 type Round = { id: string; items: Question[]; position: number; answers: Record<string, number>;
   book: string; level: string; timed: boolean; deadline: number | null; finished: boolean };
@@ -16,7 +15,7 @@ export default function App() {
   const [timed, setTimed] = useState(false);
   const [round, setRound] = useState<Round>();
   const [clock, setClock] = useState(Date.now);
-  const [history, setHistory, storageError] = useLocalState<Attempt[]>('quiz-v1', [], parseHistory);
+  const { history, record, storageError } = useHistory();
   const pool = selectQuestions(questions, book, level);
   const question = round?.items[round.position];
   const answer = question && round ? round.answers[question.id] : undefined;
@@ -62,7 +61,7 @@ export default function App() {
     }
     const result = { id: round.id, at: new Date().toISOString(), correct: score(round.items, round.answers),
       total: round.items.length, book: round.book, level: round.level };
-    setHistory(previous => previous.some(item => item.id === result.id) ? previous : [result, ...previous].slice(0, 100));
+    void record(result);
     setRound({ ...round, finished: true });
   }
 
