@@ -1,33 +1,51 @@
-import { useEffect, useRef, useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
+import { useEffect, useState } from 'react';
+import { prependAttempt, readHistory } from './game.ts';
+import type { Attempt } from './game.ts';
 
-export function useLocalState<T>(key: string, fallback: T, decode: (raw: string) => T): [T, Dispatch<SetStateAction<T>>, string] {
-  const [initial] = useState(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      return { value: raw === null ? fallback : decode(raw), error: '', persisted: raw !== null };
-    } catch {
-      return {
-        value: fallback,
-        error: 'Não foi possível ler o histórico local. Os dados anteriores foram preservados, e novas rodadas ficam nesta sessão.',
-      };
-    }
-  });
-  const [state, setState] = useState(initial.value);
-  const lastSaved = useRef<{ key: string; value: T } | null>(
-    initial.persisted ? { key, value: initial.value } : null,
-  );
-  const [error, setError] = useState(initial.error);
+const historyKey = 'quiz-v1';
+const readError = 'Não foi possível ler o histórico local. Os dados anteriores foram preservados.';
+const writeError = 'Não foi possível salvar no histórico local. A rodada fica disponível nesta sessão.';
+
+function loadHistory() {
+  try {
+    return { history: readHistory(localStorage, historyKey), error: '' };
+  } catch {
+    return { history: [], error: readError };
+  }
+}
+
+export function useHistory() {
+  const [saved, setSaved] = useState(loadHistory);
+  const [session, setSession] = useState<Attempt[]>([]);
+  const [saveFailed, setSaveFailed] = useState(false);
+
   useEffect(() => {
-    if (initial.error) return;
-    if (lastSaved.current?.key === key && Object.is(lastSaved.current.value, state)) return;
-    try {
-      localStorage.setItem(key, JSON.stringify(state));
-      lastSaved.current = { key, value: state };
-      setError('');
-    } catch {
-      setError('O navegador impediu o armazenamento. As alterações podem se perder ao fechar a página.');
+    function sync(event: StorageEvent) {
+      if (event.key === historyKey || event.key === null) setSaved(loadHistory());
     }
-  }, [key, state, initial]);
-  return [state, setState, error];
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+
+  async function record(attempt: Attempt) {
+    setSession(previous => prependAttempt(previous, attempt));
+    function write() {
+      const current = readHistory(localStorage, historyKey);
+      const next = prependAttempt(current, attempt);
+      if (next !== current) localStorage.setItem(historyKey, JSON.stringify(next));
+    }
+    try {
+      // All updated tabs use the same origin-wide lock around read + write.
+      if (navigator.locks) await navigator.locks.request(historyKey, write);
+      else write();
+      setSaved(loadHistory());
+      setSession(previous => previous.filter(item => item.id !== attempt.id));
+    } catch {
+      setSaveFailed(true);
+    }
+  }
+
+  const ids = new Set(saved.history.map(item => item.id));
+  const history = [...session.filter(item => !ids.has(item.id)), ...saved.history].slice(0, 100);
+  return { history, record, storageError: [saved.error, saveFailed ? writeError : ''].filter(Boolean).join(' ') };
 }
