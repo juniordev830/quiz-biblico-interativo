@@ -28,7 +28,7 @@ Escolha um livro, inicie uma rodada e confira a referência após cada resposta.
 
 O banco de perguntas é inicial e cobre uma seleção de livros.
 
-O histórico fica no navegador e é compartilhado entre abas da mesma origem. Em navegadores com Web Locks, novas rodadas são gravadas uma por vez para evitar que uma aba sobrescreva o histórico da outra. Em navegadores sem esse recurso, a gravação relê o armazenamento, mas não garante concorrência. Se o histórico não puder ser gravado ou estiver inválido, a nova rodada fica disponível na sessão e os dados anteriores não são substituídos por um histórico vazio.
+O histórico fica no navegador e é compartilhado entre abas da mesma origem. Em navegadores com Web Locks, novas rodadas são gravadas uma por vez para evitar que uma aba sobrescreva o histórico da outra. Em navegadores sem esse recurso, a gravação relê o armazenamento, mas não garante concorrência. Se houver rodadas pendentes, use **Tentar salvar pendências** antes de fechar ou recarregar. O botão relê o histórico, evita duplicatas e conserva as 100 rodadas mais recentes. Se o histórico estiver inválido, os dados anteriores são preservados e as pendências seguem disponíveis apenas na sessão.
 
 ## Arquitetura e fontes
 

@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { prependAttempt, readHistory } from './game.ts';
+import { mergePendingHistory, prependAttempt, readHistory } from './game.ts';
 import type { Attempt } from './game.ts';
 
 const historyKey = 'quiz-v1';
 const readError = 'Não foi possível ler o histórico local. Os dados anteriores foram preservados.';
-const writeError = 'Não foi possível salvar no histórico local. A rodada fica disponível nesta sessão.';
 
 function loadHistory() {
   try {
@@ -17,7 +16,7 @@ function loadHistory() {
 export function useHistory() {
   const [saved, setSaved] = useState(loadHistory);
   const [session, setSession] = useState<Attempt[]>([]);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [writesInFlight, setWritesInFlight] = useState(0);
 
   useEffect(() => {
     function sync(event: StorageEvent) {
@@ -27,25 +26,48 @@ export function useHistory() {
     return () => window.removeEventListener('storage', sync);
   }, []);
 
-  async function record(attempt: Attempt) {
-    setSession(previous => prependAttempt(previous, attempt));
+  async function save(attempts: Attempt[], merge: (current: Attempt[]) => Attempt[]) {
+    setWritesInFlight(count => count + 1);
+    const completed = new Set(attempts.map(item => item.id));
     function write() {
       const current = readHistory(localStorage, historyKey);
-      const next = prependAttempt(current, attempt);
+      const next = merge(current);
       if (next !== current) localStorage.setItem(historyKey, JSON.stringify(next));
     }
     try {
       // All updated tabs use the same origin-wide lock around read + write.
       if (navigator.locks) await navigator.locks.request(historyKey, write);
       else write();
-      setSaved(loadHistory());
-      setSession(previous => previous.filter(item => item.id !== attempt.id));
+      setSession(previous => previous.filter(item => !completed.has(item.id)));
     } catch {
-      setSaveFailed(true);
+      // Leave the attempts in this session, including when the read itself failed.
+    } finally {
+      setSaved(loadHistory());
+      setWritesInFlight(count => count - 1);
     }
   }
 
+  function record(attempt: Attempt) {
+    setSession(previous => prependAttempt(previous, attempt));
+    return save([attempt], current => prependAttempt(current, attempt));
+  }
+
   const ids = new Set(saved.history.map(item => item.id));
-  const history = [...session.filter(item => !ids.has(item.id)), ...saved.history].slice(0, 100);
-  return { history, record, storageError: [saved.error, saveFailed ? writeError : ''].filter(Boolean).join(' ') };
+  const pending = session.filter(item => !ids.has(item.id));
+  const saving = writesInFlight > 0;
+
+  function retryPending() {
+    if (!pending.length || saving) return;
+    return save(pending, current => mergePendingHistory(current, pending));
+  }
+
+  const pendingError = pending.length && !saving
+    ? (pending.length === 1 ? '1 rodada pendente' : pending.length + ' rodadas pendentes')
+      + ' no histórico local. As pendências ficam disponíveis nesta sessão.'
+    : '';
+  return {
+    history: mergePendingHistory(saved.history, pending), record, retryPending,
+    pendingCount: pending.length, saving,
+    storageError: [saved.error, pendingError].filter(Boolean).join(' '),
+  };
 }
