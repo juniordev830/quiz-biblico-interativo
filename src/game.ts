@@ -25,6 +25,17 @@ export function prependAttempt(history: Attempt[], attempt: Attempt): Attempt[] 
   return history.some(item => item.id === attempt.id) ? history : [attempt, ...history].slice(0, 100);
 }
 
+export function mergePendingHistory(history: Attempt[], pending: readonly Attempt[]): Attempt[] {
+  const ids = new Set(history.map(item => item.id));
+  const additions = pending.filter(item => {
+    if (ids.has(item.id)) return false;
+    ids.add(item.id);
+    return true;
+  });
+  if (!additions.length) return history;
+  return [...history, ...additions].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 100);
+}
+
 export const selectQuestions = (questions: Question[], book: string, level: '' | Level) =>
   questions.filter(question => (!book || question.book === book) && (!level || question.level === level));
 

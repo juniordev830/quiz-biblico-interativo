@@ -15,7 +15,7 @@ export default function App() {
   const [timed, setTimed] = useState(false);
   const [round, setRound] = useState<Round>();
   const [clock, setClock] = useState(Date.now);
-  const { history, record, storageError } = useHistory();
+  const { history, record, retryPending, pendingCount, saving, storageError } = useHistory();
   const pool = selectQuestions(questions, book, level);
   const question = round?.items[round.position];
   const answer = question && round ? round.answers[question.id] : undefined;
@@ -109,6 +109,9 @@ export default function App() {
         </>}
       </>}
       {storageError && <p role="alert" className="error">{storageError}</p>}
+      {pendingCount > 0 && <button type="button" disabled={saving} onClick={() => void retryPending()}>
+        Tentar salvar pendências
+      </button>}
     </section>
     <aside className="stack">
       <section className="panel stack" id="desempenho" tabIndex={-1}>

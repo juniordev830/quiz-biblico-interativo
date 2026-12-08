@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseHistory, prependAttempt, readHistory } from '../src/game.ts';
+import { mergePendingHistory, parseHistory, prependAttempt, readHistory } from '../src/game.ts';
 
 const attempt = { id: 'a1', at: '2026-11-19T00:00:00.000Z', book: 'João', level: '', correct: 3, total: 4 };
 
@@ -25,4 +25,24 @@ test('novas rodadas preservam ordem, limite e não duplicam IDs', () => {
 test('storage ausente inicia vazio, mas registro inválido não vira histórico vazio', () => {
   assert.deepEqual(readHistory({ getItem: () => null }, 'quiz-v1'), []);
   assert.throws(() => readHistory({ getItem: () => '{}' }, 'quiz-v1'), /Histórico inválido/);
+});
+
+test('retomar uma rodada antiga mantém a nova primeiro e preserva IDs já gravados', () => {
+  const older = { ...attempt, id: 'ficticia-a', at: '2040-02-02T12:00:00Z', book: 'Categoria fictícia A' };
+  const newer = { ...attempt, id: 'ficticia-b', at: '2040-02-02T12:10:00Z', book: 'Categoria fictícia B' };
+  assert.deepEqual(mergePendingHistory([newer], [older, { ...newer, correct: 0 }, older]), [newer, older]);
+  const saved = [newer, older];
+  assert.equal(mergePendingHistory(saved, [older, newer]), saved);
+});
+
+test('retomar pendências conserva as cem mais recentes pelo horário', () => {
+  const current = Array.from({ length: 100 }, (_, index) => ({
+    ...attempt, id: 'ficticia-' + index, book: 'Categoria fictícia',
+    at: new Date(Date.UTC(2040, 0, 1) + (100 - index) * 1000).toISOString(),
+  }));
+  const between = { ...current[80], id: 'ficticia-entre', at: new Date(Date.parse(current[80].at) + 500).toISOString() };
+  const ancient = { ...between, id: 'ficticia-antiga', at: '2039-12-31T00:00:00Z' };
+  assert.deepEqual(mergePendingHistory(current, [ancient, between]),
+    [...current.slice(0, 80), between, ...current.slice(80, 99)]);
+  assert.equal(current.length, 100);
 });
