@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { reviewAnswer, score, selectQuestions, shuffle, summarize, timeLeft } from './game.ts';
 import { levels, questions } from './questions.ts';
 import type { Level, Question } from './questions.ts';
@@ -14,6 +14,7 @@ export default function App() {
   const [level, setLevel] = useState<'' | Level>('');
   const [timed, setTimed] = useState(false);
   const [round, setRound] = useState<Round>();
+  const recordedRound = useRef<string | undefined>(undefined);
   const [clock, setClock] = useState(Date.now);
   const { history, record, retryPending, pendingCount, saving, storageError } = useHistory();
   const pool = selectQuestions(questions, book, level);
@@ -32,6 +33,15 @@ export default function App() {
     setRound(previous => previous && previous.items[previous.position].id === question.id && previous.deadline !== null
       ? { ...previous, answers: { ...previous.answers, [question.id]: -1 }, deadline: null } : previous);
   }, [question, left]);
+
+  useEffect(() => {
+    if (!round || round.position !== round.items.length - 1 || answer === undefined
+      || recordedRound.current === round.id) return;
+    // The round is complete even while the last answer's explanation remains open.
+    recordedRound.current = round.id;
+    void record({ id: round.id, at: new Date().toISOString(), correct: score(round.items, round.answers),
+      total: round.items.length, book: round.book, level: round.level });
+  }, [round, answer, record]);
 
   function start() {
     const now = Date.now();
@@ -59,9 +69,6 @@ export default function App() {
       setRound({ ...round, position: round.position + 1, deadline: round.timed ? now + secondsPerQuestion * 1000 : null });
       return;
     }
-    const result = { id: round.id, at: new Date().toISOString(), correct: score(round.items, round.answers),
-      total: round.items.length, book: round.book, level: round.level };
-    void record(result);
     setRound({ ...round, finished: true });
   }
 
