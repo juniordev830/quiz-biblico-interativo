@@ -22,7 +22,7 @@ npm run build
 
 ## Exemplo de uso
 
-Escolha um livro, inicie uma rodada e confira a referência após cada resposta.
+Escolha um livro, inicie uma rodada e confira a referência após cada resposta. A rodada é enviada ao histórico assim que a última pergunta for resolvida, inclusive se o tempo acabar. **Ver resultado** abre o relatório, sem registrar a rodada novamente.
 
 ## Limitações
 
