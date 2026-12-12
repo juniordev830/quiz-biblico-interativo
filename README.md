@@ -20,6 +20,34 @@ npm test
 npm run build
 ```
 
+## Ferramentas em JavaScript e Python
+
+O exportador em JavaScript lê o banco TypeScript usado pelo quiz e gera JSON.
+O validador em Python verifica IDs únicos, dificuldades, alternativas, gabaritos
+e os campos obrigatórios. As ferramentas usam Node.js 24 e Python 3.10 ou superior,
+sem pacotes Python adicionais. Python é necessário apenas para essas verificações.
+
+```bash
+# Exportar uma cópia para manutenção ou integração com outras ferramentas
+npm run --silent export:questions > /tmp/quiz-perguntas.json
+
+# Validar diretamente o banco atual
+npm run validate:questions
+
+# Validar um arquivo exportado ou editado
+python3 scripts/validate_questions.py /tmp/quiz-perguntas.json
+
+# Executar os testes das ferramentas
+npm run test:python
+
+# Executar todas as verificações usadas pelo CI (requer Python)
+npm run check
+```
+
+Os scripts ficam em `scripts/`. O JSON exportado não é importado de volta pelo quiz;
+as perguntas continuam sendo mantidas em `src/questions.ts`. O CI executa os testes
+Python e valida o banco em cada execução, além dos testes TypeScript e do build.
+
 ## Exemplo de uso
 
 Escolha um livro, inicie uma rodada e confira a referência após cada resposta. A rodada é enviada ao histórico assim que a última pergunta for resolvida, inclusive se o tempo acabar. **Ver resultado** abre o relatório, sem registrar a rodada novamente.
