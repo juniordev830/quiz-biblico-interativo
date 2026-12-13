@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reviewAnswer, score, selectQuestions, shuffle, summarize, timeLeft } from '../src/game.ts';
+import { createRoundQuestions, reviewAnswer, score, selectQuestions, shuffle, summarize, timeLeft } from '../src/game.ts';
 import { levels, questions } from '../src/questions.ts';
 
 test('banco contém alternativas únicas, gabarito válido e referências', () => {
@@ -43,4 +43,19 @@ test('estatísticas ponderam rodadas de tamanhos diferentes', () => {
   const base = { id: '', at: '', book: '', level: '' };
   assert.deepEqual(summarize([]), { rounds: 0, total: 0, average: 0 });
   assert.deepEqual(summarize([{ ...base, correct: 1, total: 1 }, { ...base, correct: 1, total: 3 }]), { rounds: 2, total: 4, average: 50 });
+});
+
+test('tamanho da rodada respeita o limite pedido e o conjunto filtrado', () => {
+  const short = createRoundQuestions(questions, 5, () => 0);
+  assert.equal(short.length, 5);
+  assert.equal(new Set(short.map(question => question.id)).size, 5);
+  assert.equal(createRoundQuestions(questions, 20, () => 0).length, 20);
+  const filter = selectQuestions(questions, 'João', 'Avançado');
+  assert.equal(createRoundQuestions(filter, 10, () => 0).length, 1);
+  assert.deepEqual(createRoundQuestions([], 5), []);
+  for (const question of short) {
+    const original = questions.find(item => item.id === question.id)!;
+    assert.equal(question.options[question.answer], original.options[original.answer]);
+    assert.notDeepEqual(question.options, original.options);
+  }
 });

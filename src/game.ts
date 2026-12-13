@@ -48,6 +48,15 @@ export function shuffle<T>(items: T[], random = Math.random): T[] {
   return result;
 }
 
+export const roundSizes = [5, 10, 20] as const;
+
+export function createRoundQuestions(pool: Question[], size: typeof roundSizes[number], random = Math.random) {
+  return shuffle(pool, random).slice(0, size).map(item => {
+    const options = shuffle(item.options, random);
+    return { ...item, options, answer: options.indexOf(item.options[item.answer]) };
+  });
+}
+
 export function score(questions: Question[], answers: Record<string, number>) {
   return questions.reduce((total, question) => total + Number(answers[question.id] === question.answer), 0);
 }
