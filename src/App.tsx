@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { reviewAnswer, score, selectQuestions, shuffle, summarize, timeLeft } from './game.ts';
+import { createRoundQuestions, reviewAnswer, roundSizes, score, selectQuestions, summarize, timeLeft } from './game.ts';
 import { levels, questions } from './questions.ts';
 import type { Level, Question } from './questions.ts';
 import { useHistory } from './storage.ts';
@@ -12,6 +12,7 @@ const secondsPerQuestion = 25;
 export default function App() {
   const [book, setBook] = useState('');
   const [level, setLevel] = useState<'' | Level>('');
+  const [size, setSize] = useState<typeof roundSizes[number]>(10);
   const [timed, setTimed] = useState(false);
   const [round, setRound] = useState<Round>();
   const recordedRound = useRef<string | undefined>(undefined);
@@ -46,10 +47,7 @@ export default function App() {
   function start() {
     const now = Date.now();
     setClock(now);
-    setRound({ id: crypto.randomUUID(), items: shuffle(pool).slice(0, 10).map(item => {
-      const options = shuffle(item.options);
-      return { ...item, options, answer: options.indexOf(item.options[item.answer]) };
-    }), position: 0, answers: {}, book, level, timed, deadline: timed ? now + secondsPerQuestion * 1000 : null, finished: false });
+    setRound({ id: crypto.randomUUID(), items: createRoundQuestions(pool, size), position: 0, answers: {}, book, level, timed, deadline: timed ? now + secondsPerQuestion * 1000 : null, finished: false });
   }
 
   function choose(chosen: number) {
@@ -80,8 +78,12 @@ export default function App() {
           <label>Livro<select value={book} onChange={e => setBook(e.target.value)}><option value="">Todos os livros</option>{books.map(item => <option key={item}>{item}</option>)}</select></label>
           <label>Dificuldade<select value={level} onChange={e => setLevel(e.target.value as typeof level)}><option value="">Todas as dificuldades</option>{levels.map(item => <option key={item}>{item}</option>)}</select></label>
         </div>
+        <label>Perguntas por rodada<select value={size} onChange={e => {
+          const nextSize = roundSizes.find(item => String(item) === e.target.value);
+          if (nextSize !== undefined) setSize(nextSize);
+        }}>{roundSizes.map(item => <option key={item}>{item}</option>)}</select></label>
         <label className="check"><input type="checkbox" checked={timed} onChange={e => setTimed(e.target.checked)} /> Cronômetro de {secondsPerQuestion} segundos por pergunta</label>
-        <p className="muted">{Math.min(pool.length, 10)} pergunta(s) nesta rodada · {pool.length} no filtro.</p>
+        <p className="muted">{Math.min(pool.length, size)} pergunta(s) nesta rodada · {pool.length} no filtro.</p>
         <button className="primary" disabled={!pool.length}>Começar quiz</button>
       </form>}
       {round?.finished && <>
