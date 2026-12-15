@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRoundQuestions, reviewAnswer, score, selectQuestions, shuffle, summarize, timeLeft } from '../src/game.ts';
+import { createRoundQuestions, questionsToReview, reviewAnswer, score, selectQuestions, shuffle, summarize, timeLeft } from '../src/game.ts';
 import { levels, questions } from '../src/questions.ts';
 
 test('banco contém alternativas únicas, gabarito válido e referências', () => {
@@ -58,4 +58,13 @@ test('tamanho da rodada respeita o limite pedido e o conjunto filtrado', () => {
     assert.equal(question.options[question.answer], original.options[original.answer]);
     assert.notDeepEqual(question.options, original.options);
   }
+});
+
+test('revisão conserva erros e tempos esgotados na ordem da rodada', () => {
+  const [first, second, third] = questions;
+  const round = [first, second, third];
+  const answers = { [first.id]: first.answer, [second.id]: (second.answer + 1) % 4, [third.id]: -1 };
+  assert.deepEqual(questionsToReview(round, answers), [second, third]);
+  assert.deepEqual(questionsToReview(round, Object.fromEntries(round.map(item => [item.id, item.answer]))), []);
+  assert.deepEqual(round, [first, second, third]);
 });

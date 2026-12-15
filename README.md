@@ -51,7 +51,7 @@ Python e valida o banco em cada execução, além dos testes TypeScript e do bui
 ## Exemplo de uso
 
 Escolha um livro e uma rodada de 5, 10 ou 20 perguntas (10 por padrão).
-Se houver menos perguntas no filtro, a rodada usa apenas as disponíveis. Confira a referência após cada resposta. A rodada é enviada ao histórico assim que a última pergunta for resolvida, inclusive se o tempo acabar. **Ver resultado** abre o relatório, sem registrar a rodada novamente.
+Se houver menos perguntas no filtro, a rodada usa apenas as disponíveis. Confira a referência após cada resposta. A rodada é enviada ao histórico assim que a última pergunta for resolvida, inclusive se o tempo acabar. **Ver resultado** abre o relatório, sem registrar a rodada novamente. No resultado, marque **Mostrar só perguntas a revisar** para focar nas respostas incorretas e nas que tiveram tempo esgotado. A nota e o histórico não mudam.
 
 ## Limitações
 

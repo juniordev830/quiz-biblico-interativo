@@ -61,6 +61,10 @@ export function score(questions: Question[], answers: Record<string, number>) {
   return questions.reduce((total, question) => total + Number(answers[question.id] === question.answer), 0);
 }
 
+export function questionsToReview(questions: Question[], answers: Record<string, number>) {
+  return questions.filter(question => answers[question.id] !== question.answer);
+}
+
 export function reviewAnswer(question: Question, answer: number | undefined) {
   return {
     correctOption: question.options[question.answer],
