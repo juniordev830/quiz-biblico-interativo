@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createRoundQuestions, reviewAnswer, roundSizes, score, selectQuestions, summarize, timeLeft } from './game.ts';
+import { createRoundQuestions, questionsToReview, reviewAnswer, roundSizes, score, selectQuestions, summarize, timeLeft } from './game.ts';
 import { levels, questions } from './questions.ts';
 import type { Level, Question } from './questions.ts';
 import { useHistory } from './storage.ts';
@@ -14,6 +14,7 @@ export default function App() {
   const [level, setLevel] = useState<'' | Level>('');
   const [size, setSize] = useState<typeof roundSizes[number]>(10);
   const [timed, setTimed] = useState(false);
+  const [reviewOnly, setReviewOnly] = useState(false);
   const [round, setRound] = useState<Round>();
   const recordedRound = useRef<string | undefined>(undefined);
   const [clock, setClock] = useState(Date.now);
@@ -23,6 +24,7 @@ export default function App() {
   const answer = question && round ? round.answers[question.id] : undefined;
   const left = timeLeft(round?.deadline ?? null, clock);
   const stats = summarize(history);
+  const reviewItems = round?.finished && reviewOnly ? questionsToReview(round.items, round.answers) : round?.items;
 
   useEffect(() => {
     if (round?.deadline == null) return;
@@ -45,6 +47,7 @@ export default function App() {
   }, [round, answer, record]);
 
   function start() {
+    setReviewOnly(false);
     const now = Date.now();
     setClock(now);
     setRound({ id: crypto.randomUUID(), items: createRoundQuestions(pool, size), position: 0, answers: {}, book, level, timed, deadline: timed ? now + secondsPerQuestion * 1000 : null, finished: false });
@@ -88,7 +91,9 @@ export default function App() {
       </form>}
       {round?.finished && <>
         <h2>Resultado da rodada</h2><p className="quiz-score" role="status">{score(round.items, round.answers)} de {round.items.length}</p>
-        <ul className="list">{round.items.map(item => {
+        <label className="check"><input type="checkbox" checked={reviewOnly} onChange={e => setReviewOnly(e.target.checked)} /> Mostrar só perguntas a revisar</label>
+        {reviewOnly && !reviewItems?.length && <p className="muted" role="status">Nenhuma pergunta a revisar nesta rodada.</p>}
+        <ul className="list">{reviewItems?.map(item => {
           const review = reviewAnswer(item, round.answers[item.id]);
           return <li className="subtle" key={item.id}>
             <strong>{review.correct ? 'Acertou' : 'Revisar'} · {item.reference}</strong>
