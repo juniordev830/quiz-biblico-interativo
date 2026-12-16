@@ -20,6 +20,14 @@ npm test
 npm run build
 ```
 
+
+Em **Seu desempenho**, use **Baixar resumo do desempenho** após completar
+uma rodada. O JSON inclui apenas o número de rodadas, total de perguntas e
+percentual de acertos arredondado (acertos divididos pelo total de perguntas).
+Usa o mesmo histórico exibido no painel, incluindo rodadas pendentes da
+sessão. Não inclui datas, livros, dificuldades, IDs ou respostas e não serve
+para restaurar o histórico.
+
 ## Ferramentas em JavaScript e Python
 
 O exportador em JavaScript lê o banco TypeScript usado pelo quiz e gera JSON.
