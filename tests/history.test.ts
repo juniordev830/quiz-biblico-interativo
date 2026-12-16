@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mergePendingHistory, parseHistory, prependAttempt, readHistory } from '../src/game.ts';
+import { exportScoreSummary, mergePendingHistory, parseHistory, prependAttempt, readHistory } from '../src/game.ts';
 
 const attempt = { id: 'a1', at: '2026-11-19T00:00:00.000Z', book: 'João', level: '', correct: 3, total: 4 };
 
@@ -45,4 +45,10 @@ test('retomar pendências conserva as cem mais recentes pelo horário', () => {
   assert.deepEqual(mergePendingHistory(current, [ancient, between]),
     [...current.slice(0, 80), between, ...current.slice(80, 99)]);
   assert.equal(current.length, 100);
+});
+
+test('o resumo exportado contém apenas totais e a taxa ponderada', () => {
+  const records = [attempt, { ...attempt, id: 'a2', book: 'Marcos', correct: 1, total: 2 }];
+  assert.deepEqual(JSON.parse(exportScoreSummary(records)), { rodadas: 2, perguntas: 6, percentualAcertos: 67 });
+  assert.deepEqual(JSON.parse(exportScoreSummary([])), { rodadas: 0, perguntas: 0, percentualAcertos: 0 });
 });

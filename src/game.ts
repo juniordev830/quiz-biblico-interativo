@@ -80,6 +80,11 @@ export function summarize(history: Attempt[]) {
   return { rounds: history.length, total, average: total ? Math.round(correct * 100 / total) : 0 };
 }
 
+export function exportScoreSummary(history: Attempt[]): string {
+  const { rounds, total, average } = summarize(history);
+  return JSON.stringify({ rodadas: rounds, perguntas: total, percentualAcertos: average }, null, 2) + '\n';
+}
+
 export function timeLeft(deadline: number | null, now: number) {
   return deadline === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
 }

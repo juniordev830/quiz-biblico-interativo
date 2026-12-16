@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createRoundQuestions, questionsToReview, reviewAnswer, roundSizes, score, selectQuestions, summarize, timeLeft } from './game.ts';
+import { createRoundQuestions, exportScoreSummary, questionsToReview, reviewAnswer, roundSizes, score, selectQuestions, summarize, timeLeft } from './game.ts';
 import { levels, questions } from './questions.ts';
 import type { Level, Question } from './questions.ts';
 import { useHistory } from './storage.ts';
@@ -8,6 +8,17 @@ type Round = { id: string; items: Question[]; position: number; answers: Record<
   book: string; level: string; timed: boolean; deadline: number | null; finished: boolean };
 const books = [...new Set(questions.map(item => item.book))];
 const secondsPerQuestion = 25;
+
+function downloadScoreSummary(history: Parameters<typeof exportScoreSummary>[0]) {
+  const url = URL.createObjectURL(new Blob([exportScoreSummary(history)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'quiz-desempenho.json';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export default function App() {
   const [book, setBook] = useState('');
@@ -135,6 +146,9 @@ export default function App() {
           <div className="stat">Perguntas<strong>{stats.total}</strong></div>
           <div className="stat">Acertos<strong>{stats.average}%</strong></div>
         </div>
+        <button disabled={!history.length} onClick={() => downloadScoreSummary(history)}>
+          Baixar resumo do desempenho
+        </button>
         <p className="muted">Banco inicial com {questions.length} perguntas comentadas.</p>
       </section>
       <section className="panel stack" id="historico" tabIndex={-1}>
