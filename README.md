@@ -61,6 +61,12 @@ Python e valida o banco em cada execução, além dos testes TypeScript e do bui
 Escolha um livro e uma rodada de 5, 10 ou 20 perguntas (10 por padrão).
 Se houver menos perguntas no filtro, a rodada usa apenas as disponíveis. Confira a referência após cada resposta. A rodada é enviada ao histórico assim que a última pergunta for resolvida, inclusive se o tempo acabar. **Ver resultado** abre o relatório, sem registrar a rodada novamente. No resultado, marque **Mostrar só perguntas a revisar** para focar nas respostas incorretas e nas que tiveram tempo esgotado. A nota e o histórico não mudam.
 
+Pelo teclado, use **Tab** para percorrer os controles e **Enter** para ativá-los.
+Ao começar, avançar ou encerrar a rodada, o foco vai para o título da nova etapa.
+Depois de escolher uma resposta, o foco vai para a explicação, e **Tab** leva ao
+botão de continuar. Se o tempo acabar com foco numa alternativa, o foco vai
+para a explicação; se estiver em outro controle, fica onde está.
+
 ## Limitações
 
 O banco de perguntas é inicial e cobre uma seleção de livros.

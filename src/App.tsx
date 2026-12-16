@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoundQuestions, exportScoreSummary, questionsToReview, reviewAnswer, roundSizes, score, selectQuestions, summarize, timeLeft } from './game.ts';
 import { levels, questions } from './questions.ts';
 import type { Level, Question } from './questions.ts';
@@ -28,6 +28,10 @@ export default function App() {
   const [reviewOnly, setReviewOnly] = useState(false);
   const [round, setRound] = useState<Round>();
   const recordedRound = useRef<string | undefined>(undefined);
+  const roundHeading = useRef<HTMLHeadingElement>(null);
+  const answerFeedback = useRef<HTMLDivElement>(null);
+  const answerChoices = useRef<HTMLDivElement>(null);
+  const shouldFocusFeedback = useRef(false);
   const [clock, setClock] = useState(Date.now);
   const { history, record, retryPending, pendingCount, saving, storageError } = useHistory();
   const pool = selectQuestions(questions, book, level);
@@ -35,6 +39,20 @@ export default function App() {
   const answer = question && round ? round.answers[question.id] : undefined;
   const left = timeLeft(round?.deadline ?? null, clock);
   const stats = summarize(history);
+  const step = !round ? 'setup' : round.finished ? 'result' : round.position;
+  const previousStep = useRef(step);
+
+  useLayoutEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    roundHeading.current?.focus();
+  }, [step]);
+
+  useLayoutEffect(() => {
+    if (answer === undefined || !shouldFocusFeedback.current) return;
+    shouldFocusFeedback.current = false;
+    answerFeedback.current?.focus();
+  }, [answer]);
   const reviewItems = round?.finished && reviewOnly ? questionsToReview(round.items, round.answers) : round?.items;
 
   useEffect(() => {
@@ -44,6 +62,8 @@ export default function App() {
   }, [round?.deadline]);
   useEffect(() => {
     if (!question || left !== 0) return;
+    // Expiration disables the answer buttons. Preserve focus everywhere else.
+    if (answerChoices.current?.contains(document.activeElement)) shouldFocusFeedback.current = true;
     setRound(previous => previous && previous.items[previous.position].id === question.id && previous.deadline !== null
       ? { ...previous, answers: { ...previous.answers, [question.id]: -1 }, deadline: null } : previous);
   }, [question, left]);
@@ -65,7 +85,8 @@ export default function App() {
   }
 
   function choose(chosen: number) {
-    if (!question) return;
+    if (!question || answer !== undefined) return;
+    shouldFocusFeedback.current = true;
     setRound(previous => {
       if (!previous || previous.items[previous.position].id !== question.id || question.id in previous.answers) return previous;
       const value = previous.deadline !== null && Date.now() >= previous.deadline ? -1 : chosen;
@@ -87,7 +108,7 @@ export default function App() {
   return <div className="split">
     <section className="panel stack" id="rodada" tabIndex={-1}>
       {!round && <form className="form" onSubmit={e => { e.preventDefault(); if (pool.length) start(); }}>
-        <h2>Configurar rodada</h2>
+        <h2 ref={roundHeading} tabIndex={-1}>Configurar rodada</h2>
         <div className="two collapse">
           <label>Livro<select value={book} onChange={e => setBook(e.target.value)}><option value="">Todos os livros</option>{books.map(item => <option key={item}>{item}</option>)}</select></label>
           <label>Dificuldade<select value={level} onChange={e => setLevel(e.target.value as typeof level)}><option value="">Todas as dificuldades</option>{levels.map(item => <option key={item}>{item}</option>)}</select></label>
@@ -101,7 +122,7 @@ export default function App() {
         <button className="primary" disabled={!pool.length}>Começar quiz</button>
       </form>}
       {round?.finished && <>
-        <h2>Resultado da rodada</h2><p className="quiz-score" role="status">{score(round.items, round.answers)} de {round.items.length}</p>
+        <h2 ref={roundHeading} tabIndex={-1}>Resultado da rodada</h2><p className="quiz-score" role="status">{score(round.items, round.answers)} de {round.items.length}</p>
         <label className="check"><input type="checkbox" checked={reviewOnly} onChange={e => setReviewOnly(e.target.checked)} /> Mostrar só perguntas a revisar</label>
         {reviewOnly && !reviewItems?.length && <p className="muted" role="status">Nenhuma pergunta a revisar nesta rodada.</p>}
         <ul className="list">{reviewItems?.map(item => {
@@ -121,12 +142,12 @@ export default function App() {
           {left !== null && <span className={'tag ' + (left <= 5 ? 'error' : '')} aria-label="Tempo restante">{left} s</span>}
         </div>
         <progress aria-label="Perguntas percorridas" value={round.position + Number(answer !== undefined)} max={round.items.length} />
-        <h2>{question.prompt}</h2>
-        <div className="two collapse">{question.options.map((option, index) => <button
+        <h2 ref={roundHeading} tabIndex={-1}>{question.prompt}</h2>
+        <div ref={answerChoices} className="two collapse">{question.options.map((option, index) => <button
           className={'selection ' + (answer !== undefined && question.answer === index ? 'correct-answer' : '')}
           key={option} disabled={answer !== undefined} onClick={() => choose(index)}>{option}</button>)}</div>
         {answer !== undefined && <>
-          <div className="subtle" role="status">
+          <div ref={answerFeedback} className="subtle" role="status" tabIndex={-1}>
             <strong>{answer === -1 ? 'Tempo esgotado' : answer === question.answer ? 'Resposta correta' : 'Resposta incorreta'} · {question.options[question.answer]}</strong>
             <p>{question.reasoning}</p><small>{question.reference}</small>
           </div>
