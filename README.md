@@ -77,6 +77,50 @@ O histórico fica no navegador e é compartilhado entre abas da mesma origem. Em
 
 A interface usa React e TypeScript, com Vite para desenvolvimento e build. A lógica do domínio fica em módulos de `src/`, separados da interface, e os testes em `tests/`. Os dados pessoais dos recursos que exigem persistência usam armazenamento local do navegador.
 
+```mermaid
+flowchart TD
+    subgraph navegador["Interface React"]
+        app("Rodadas e revisão<br/>src/App.tsx")
+    end
+    subgraph regras["Domínio do quiz"]
+        jogo("Seleção e pontuação<br/>src/game.ts")
+        banco("Banco de perguntas<br/>src/questions.ts")
+    end
+    subgraph historico["Histórico local"]
+        hook("Persistência e pendências<br/>src/storage.ts")
+        local("Tentativas no navegador<br/>localStorage · quiz-v1")
+    end
+    subgraph ferramentas["Ferramentas de manutenção"]
+        exportar("Exportador do catálogo<br/>scripts/export-questions.mjs")
+        validar("Validação do catálogo<br/>scripts/validate_questions.py")
+    end
+    app -->|monta e avalia a rodada| jogo
+    app -->|lê as questões| banco
+    app -->|registra tentativas| hook
+    hook -->|valida e mescla o histórico| jogo
+    hook <-->|lê e grava| local
+    exportar -->|importa catálogo usado pelo quiz| banco
+    exportar -.->|JSON via terminal| validar
+
+    classDef ui fill:#DCECFB,stroke:#587B9A,color:#172C42
+    classDef domain fill:#DDF2E6,stroke:#498467,color:#193B2C
+    classDef disk fill:#FBE8D7,stroke:#A07146,color:#462D1A
+    classDef tools fill:#F7DFE8,stroke:#9B6280,color:#43243A
+    class app ui
+    class jogo,banco domain
+    class hook,local disk
+    class exportar,validar tools
+    style navegador fill:#F0F7FD,stroke:#587B9A,color:#172C42,rx:12,ry:12
+    style regras fill:#EFF8F2,stroke:#498467,color:#193B2C,rx:12,ry:12
+    style historico fill:#FFF4E8,stroke:#A07146,color:#462D1A,rx:12,ry:12
+    style ferramentas fill:#FDF1F5,stroke:#9B6280,color:#43243A,rx:12,ry:12
+```
+
+No código: [interface](src/App.tsx), [regras da rodada](src/game.ts),
+[perguntas](src/questions.ts), [histórico](src/storage.ts),
+[exportador](scripts/export-questions.mjs) e [validador](scripts/validate_questions.py).
+O exportador e o validador rodam no terminal, não durante a partida.
+
 As fontes e licenças estão em [docs/FONTES.md](docs/FONTES.md). A licença do código está em [LICENSE](LICENSE). O fluxo em `.github/workflows/ci.yml` executa testes e build em pushes e pull requests.
 
 ## Código e roteiro de estudo
