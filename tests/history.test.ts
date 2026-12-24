@@ -52,3 +52,25 @@ test('o resumo exportado contém apenas totais e a taxa ponderada', () => {
   assert.deepEqual(JSON.parse(exportScoreSummary(records)), { rodadas: 2, perguntas: 6, percentualAcertos: 67 });
   assert.deepEqual(JSON.parse(exportScoreSummary([])), { rodadas: 0, perguntas: 0, percentualAcertos: 0 });
 });
+
+test('registro tardio não expulsa rodada mais recente ao atingir o limite', () => {
+  const records = Array.from({length:100}, (_, i) => ({...attempt, id:'r'+i,
+    at: new Date(Date.UTC(2040, 0, 1, 0, 0, 100-i)).toISOString()}));
+  const old = {...attempt, id:'old', at:'2039-12-31T00:00:00Z'};
+  assert.deepEqual(prependAttempt(records, old), records);
+});
+
+test('histórico armazenado rejeita amplificação e totais impossíveis sem apagar a origem', () => {
+  const malformed = [
+    Array.from({length:101}, (_, i) => ({...attempt, id:String(i)})),
+    [{...attempt, total: Number.MAX_SAFE_INTEGER}],
+    [{...attempt, book: 'x'.repeat(100001)}],
+    [{...attempt, book: 'x'.repeat(129)}],
+    [{...attempt, id:'x\x00'}],
+  ];
+  for (const data of malformed) assert.throws(() => parseHistory(JSON.stringify(data)), /Histórico inválido/);
+});
+
+test('backup aceito contém somente campos conhecidos, não metadados adicionais', () => {
+  assert.deepEqual(parseHistory(JSON.stringify([{...attempt, extra:'PRIVADO_FICTICIO'}])), [attempt]);
+});

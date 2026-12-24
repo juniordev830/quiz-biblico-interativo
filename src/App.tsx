@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createRoundQuestions, exportScoreSummary, questionsToReview, reviewAnswer, roundSizes, score, selectQuestions, summarize, timeLeft } from './game.ts';
+import { createRoundQuestions, exportScoreSummary, parseHistory, questionsToReview, reviewAnswer, roundSizes, score, selectQuestions, summarize, timeLeft } from './game.ts';
 import { levels, questions } from './questions.ts';
 import type { Level, Question } from './questions.ts';
 import { useHistory } from './storage.ts';
@@ -9,11 +9,11 @@ type Round = { id: string; items: Question[]; position: number; answers: Record<
 const books = [...new Set(questions.map(item => item.book))];
 const secondsPerQuestion = 25;
 
-function downloadScoreSummary(history: Parameters<typeof exportScoreSummary>[0]) {
-  const url = URL.createObjectURL(new Blob([exportScoreSummary(history)], { type: 'application/json' }));
+function downloadJson(text: string, filename: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'quiz-desempenho.json';
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -33,7 +33,19 @@ export default function App() {
   const answerChoices = useRef<HTMLDivElement>(null);
   const shouldFocusFeedback = useRef(false);
   const [clock, setClock] = useState(Date.now);
-  const { history, record, retryPending, pendingCount, saving, storageError } = useHistory();
+  const { history, record, retryPending, restoreHistory, pendingCount, saving, storageError } = useHistory();
+  const [backupError, setBackupError] = useState('');
+
+  async function importBackup(file: File) {
+    setBackupError('');
+    try {
+      if (file.size > 400_000) throw new Error();
+      const text = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer());
+      await restoreHistory(parseHistory(text));
+    } catch {
+      setBackupError('Backup inválido. Nenhum registro foi alterado.');
+    }
+  }
   const pool = selectQuestions(questions, book, level);
   const question = round?.items[round.position];
   const answer = question && round ? round.answers[question.id] : undefined;
@@ -167,9 +179,13 @@ export default function App() {
           <div className="stat">Perguntas<strong>{stats.total}</strong></div>
           <div className="stat">Acertos<strong>{stats.average}%</strong></div>
         </div>
-        <button disabled={!history.length} onClick={() => downloadScoreSummary(history)}>
+        <button disabled={!history.length} onClick={() => downloadJson(exportScoreSummary(history), 'quiz-desempenho.json')}>
           Baixar resumo do desempenho
         </button>
+        <button disabled={!history.length} onClick={() => downloadJson(JSON.stringify(history, null, 2), 'quiz-historico.json')}>Baixar backup do histórico</button>
+        <label>Restaurar e mesclar backup<input type="file" accept=".json,application/json" disabled={saving} onChange={e => {const file=e.target.files?.[0]; e.target.value=''; if(file) void importBackup(file);}} /></label>
+        <p className="muted">O backup completo inclui datas, livros e resultados. Guarde-o em local privado.</p>
+        {backupError && <p role="alert" className="error">{backupError}</p>}
         <p className="muted">Banco inicial com {questions.length} perguntas comentadas.</p>
       </section>
       <section className="panel stack" id="historico" tabIndex={-1}>

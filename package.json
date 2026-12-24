@@ -1,6 +1,6 @@
 {
   "name": "quiz-biblico-interativo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -13,8 +13,9 @@
     "export:questions": "node scripts/export-questions.mjs",
     "validate:questions": "node scripts/export-questions.mjs | python3 scripts/validate_questions.py",
     "check": "npm test && npm run test:python && npm run validate:questions && npm run build",
-    "build": "tsc && vite build",
-    "preview": "vite preview"
+    "build": "tsc && vite build && node scripts/notices.mjs",
+    "preview": "vite preview",
+    "test:browser": "node scripts/test-browser.mjs"
   },
   "dependencies": {
     "react": "19.3.1",
@@ -23,6 +24,7 @@
   "devDependencies": {
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "playwright-core": "1.62.1",
     "typescript": "5.9.3",
     "vite": "7.3.8"
   }
