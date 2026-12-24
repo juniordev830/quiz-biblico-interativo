@@ -87,7 +87,7 @@ flowchart TD
         banco("Banco de perguntas<br/>src/questions.ts")
     end
     subgraph historico["Histórico local"]
-        hook("Persistência e pendências<br/>src/storage.ts")
+        hook("Persistência, backup e pendências<br/>src/storage.ts")
         local("Tentativas no navegador<br/>localStorage · quiz-v1")
     end
     subgraph ferramentas["Ferramentas de manutenção"]
@@ -98,7 +98,7 @@ flowchart TD
     app -->|lê as questões| banco
     app -->|registra tentativas| hook
     hook -->|valida e mescla o histórico| jogo
-    hook <-->|lê e grava| local
+    hook <-->|lê, mescla e grava| local
     exportar -->|importa catálogo usado pelo quiz| banco
     exportar -.->|JSON via terminal| validar
 
@@ -128,3 +128,38 @@ As fontes e licenças estão em [docs/FONTES.md](docs/FONTES.md). A licença do 
 Como separar a escolha aleatória de questões do cálculo determinístico de pontuação? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+## Distribuição 1.0.1 e recuperação
+
+Escopo local: quiz de 24 questões autorais, execução em navegador Chromium
+em Linux, sem serviço remoto ou conta. O build de produção inclui
+`THIRD_PARTY_NOTICES.txt` (MIT do projeto, React, React DOM e Scheduler;
+SIL OFL da fonte DM Sans). O pacote fonte inclui a fonte e licença, mas
+não Node, Chromium, dependências instaladas ou histórico pessoal.
+Build e testes de navegador requerem instalação das dependências de
+desenvolvimento a partir do lockfile.
+
+```bash
+npm ci
+npm run check
+npx playwright-core install --with-deps chromium
+npm run test:browser
+python3 scripts/package_source.py quiz-biblico-1.0.1.zip
+python3 scripts/package_source.py
+```
+
+O último comando gera dois ZIPs, compara os bytes, extrai e testa com
+instalação limpa, build e navegador. O teste usa dados fictícios, servidor
+loopback e mede cinco recargas. Veja [CHANGELOG](CHANGELOG.md).
+
+O histórico aceita até 100 registros, até 20 questões por rodada e
+100 mil caracteres JSON. Entradas inválidas não são sobrescritas.
+Em **Baixar backup do histórico**, guarde o arquivo privado de rodadas
+(inclui datas, livros, dificuldade e pontuações). **Restaurar e mesclar
+backup** valida UTF-8 e estrutura, mescla por ID (o registro local tem
+prioridade) e mantém os 100 mais recentes; não substitui armazenamento
+corrompido silenciosamente. Pendências continuam na sessão. O resumo
+agregado continua distinto do backup. Para recuperar armazenamento
+irrecuperável, preserve uma cópia dos dados originais, use um perfil de
+navegador novo e importe o backup. Para voltar à versão anterior, preserve
+o backup e extraia a versão fonte anterior em pasta separada.

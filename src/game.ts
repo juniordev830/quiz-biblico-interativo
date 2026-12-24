@@ -1,19 +1,24 @@
 import type { Level, Question } from './questions.ts';
 
 export type Attempt = { id: string; at: string; correct: number; total: number; book: string; level: string };
+function validText(value: unknown, limit: number) {
+  return typeof value === 'string' && value.length <= limit && !/[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u.test(value);
+}
+
 export function parseHistory(raw: string): Attempt[] {
+  if (raw.length > 100_000) throw new Error('Histórico inválido.');
   const history: unknown = JSON.parse(raw);
-  if (!Array.isArray(history) || !history.every((attempt: Partial<Attempt> | null) =>
-    attempt && typeof attempt.id === 'string' && attempt.id.length > 0
-    && typeof attempt.at === 'string' && Number.isFinite(Date.parse(attempt.at))
-    && typeof attempt.book === 'string' && typeof attempt.level === 'string'
-    && typeof attempt.total === 'number' && Number.isSafeInteger(attempt.total) && attempt.total > 0
+  if (!Array.isArray(history) || history.length > 100 || !history.every((attempt: Partial<Attempt> | null) =>
+    attempt && typeof attempt.id === 'string' && attempt.id.length > 0 && validText(attempt.id, 64)
+    && typeof attempt.at === 'string' && validText(attempt.at, 48) && Number.isFinite(Date.parse(attempt.at))
+    && validText(attempt.book, 128) && validText(attempt.level, 32)
+    && typeof attempt.total === 'number' && Number.isSafeInteger(attempt.total) && attempt.total > 0 && attempt.total <= 20
     && typeof attempt.correct === 'number' && Number.isSafeInteger(attempt.correct)
     && attempt.correct >= 0 && attempt.correct <= attempt.total
   ) || new Set(history.map(attempt => attempt.id)).size !== history.length) {
     throw new Error('Histórico inválido.');
   }
-  return history;
+  return history.map(({id, at, book, level, correct, total}) => ({id, at, book, level, correct, total}));
 }
 
 export function readHistory(storage: Pick<Storage, 'getItem'>, key: string): Attempt[] {
@@ -22,7 +27,7 @@ export function readHistory(storage: Pick<Storage, 'getItem'>, key: string): Att
 }
 
 export function prependAttempt(history: Attempt[], attempt: Attempt): Attempt[] {
-  return history.some(item => item.id === attempt.id) ? history : [attempt, ...history].slice(0, 100);
+  return history.some(item => item.id === attempt.id) ? history : [attempt, ...history].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 100);
 }
 
 export function mergePendingHistory(history: Attempt[], pending: readonly Attempt[]): Attempt[] {

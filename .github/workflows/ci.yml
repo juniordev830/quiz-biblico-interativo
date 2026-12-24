@@ -20,3 +20,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm audit --audit-level=high
+      - run: npx playwright-core install --with-deps chromium
+      - run: python3 scripts/package_source.py

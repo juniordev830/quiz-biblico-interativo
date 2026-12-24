@@ -56,6 +56,11 @@ export function useHistory() {
   const pending = session.filter(item => !ids.has(item.id));
   const saving = writesInFlight > 0;
 
+  function restoreHistory(attempts: Attempt[]) {
+    setSession(previous => mergePendingHistory(previous, attempts));
+    return save(attempts, current => mergePendingHistory(current, attempts));
+  }
+
   function retryPending() {
     if (!pending.length || saving) return;
     return save(pending, current => mergePendingHistory(current, pending));
@@ -66,7 +71,7 @@ export function useHistory() {
       + ' no histórico local. As pendências ficam disponíveis nesta sessão.'
     : '';
   return {
-    history: mergePendingHistory(saved.history, pending), record, retryPending,
+    history: mergePendingHistory(saved.history, pending), record, retryPending, restoreHistory,
     pendingCount: pending.length, saving,
     storageError: [saved.error, pendingError].filter(Boolean).join(' '),
   };
